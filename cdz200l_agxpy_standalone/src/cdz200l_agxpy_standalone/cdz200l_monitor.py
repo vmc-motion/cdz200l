@@ -40,6 +40,7 @@ def setup_bulldozer_monitor(bulldozer: agxSDK.Assembly):
     prismatic_tilt = bulldozer.getConstraint1DOF("Prismatic_Tilt")
     sprocket_joint_l = bulldozer.getConstraint1DOF("Hinge_Sprocket_L")
     sprocket_joint_r = bulldozer.getConstraint1DOF("Hinge_Sprocket_R")
+    track_l: agxSDK.Assembly = agxVehicle.Track.find(simulation(), "Track_L")
 
     terrain = simulation().getTerrain(0)
     shovel = None
@@ -130,6 +131,7 @@ def setup_bulldozer_monitor(bulldozer: agxSDK.Assembly):
 
             text_list.append(f"{'BucketSoilVolume(m3)':>{width1}}: {get_bucket_soil_volume():{width2}.3f}")
             text_list.append(f"{'BucketSoilMass(kg)':>{width1}}: {get_bucket_soil_mass():{width2}.3f}")
+            text_list.append(f"{'Track model':>{width1}}: {"Full degree" if track_l.getEnableFullDegreeModel() else "Reduced order"}")
 
         # Draw text
         for index, line in enumerate(text_list):

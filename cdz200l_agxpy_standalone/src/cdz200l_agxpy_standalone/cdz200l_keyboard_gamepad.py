@@ -4,6 +4,7 @@
 # AGX Dynamics imports
 import agx
 import agxSDK
+import agxVehicle
 
 from agxPythonModules.utils.callbacks import (
     KeyboardCallback as Input,
@@ -62,8 +63,14 @@ def _set_sprocket_speed_by_gamepad(joint: agx.Hinge, throttle: float, delta_thro
     _set_sprocket_speed(joint, throttle)
 
 
+def switch_track_model(tracks: list[agxVehicle.Track]):
+    enable = not tracks[0].getEnableFullDegreeModel()
+    for track in tracks:
+        track.setEnableFullDegreeModel(enable)
+    print(f"Switched track model to {"Full degree" if enable else "Reduced order"}.")
+
 class bulldozerKeyboardControl(agxSDK.GuiEventListener):
-    def __init__(self, bulldozer):
+    def __init__(self, bulldozer: agxSDK.Assembly):
         super().__init__(agxSDK.GuiEventListener.KEYBOARD)
         self.prismatic_lift = bulldozer.getConstraint1DOF("Prismatic_Lift")
         self.prismatic_angle_l = bulldozer.getConstraint1DOF("Prismatic_Angle_L")
@@ -71,6 +78,8 @@ class bulldozerKeyboardControl(agxSDK.GuiEventListener):
         self.prismatic_tilt = bulldozer.getConstraint1DOF("Prismatic_Tilt")
         self.sprocket_joint_l = bulldozer.getConstraint1DOF("Hinge_Sprocket_L")
         self.sprocket_joint_r = bulldozer.getConstraint1DOF("Hinge_Sprocket_R")
+        self.track_l: agxVehicle.Track = agxVehicle.Track.find(simulation(), "Track_L")
+        self.track_r: agxVehicle.Track = agxVehicle.Track.find(simulation(), "Track_R")
 
     def keyboard(self, key, x, y, alt, down):
         handled = False
@@ -121,6 +130,10 @@ class bulldozerKeyboardControl(agxSDK.GuiEventListener):
             _set_speed(self.prismatic_angle_r, throttle)
             handled = True
 
+        if key == ord('q') and down:
+            switch_track_model([self.track_l, self.track_r])
+            handled = True
+
         return handled
 
 
@@ -138,6 +151,8 @@ def _setup_gamepad(bulldozer: agxSDK.Assembly):
     prismatic_tilt = bulldozer.getConstraint1DOF("Prismatic_Tilt")
     sprocket_joint_l = bulldozer.getConstraint1DOF("Hinge_Sprocket_L")
     sprocket_joint_r = bulldozer.getConstraint1DOF("Hinge_Sprocket_R")
+    track_l: agxVehicle.Track = agxVehicle.Track.find(simulation(), "Track_L")
+    track_r: agxVehicle.Track = agxVehicle.Track.find(simulation(), "Track_R")
 
     # Bind events to the pov buttons
     def bind_gamepad_axis(axis: Gamepad.Axis, callback, name=""):
@@ -181,6 +196,26 @@ def _setup_gamepad(bulldozer: agxSDK.Assembly):
     bind_gamepad_axis(Gamepad.Axis.RightTrigger,
                       lambda axis_data: _set_sprocket_speed_by_gamepad(sprocket_joint_r, -axis_data.value,
                                                                        axis_data.delta))
+
+    # Switch track model
+    track_switch_pending = False
+
+    def process_track_switches(_x, _y):
+        nonlocal track_switch_pending
+        if track_switch_pending:
+            track_switch_pending = False
+            switch_track_model([track_l, track_r])
+
+    # switching to the reduced order model from the gamepad callback directly will crash the simulation due to timing issues.
+    # Therefore, we set a flag and process the switch in the main simulation loop.
+    Input.updateCallback(process_track_switches)
+
+    def handle_track_model_button(button_data):
+        nonlocal track_switch_pending
+        if button_data.isKeyUp:
+            track_switch_pending = True
+
+    bind_gamepad_button(Gamepad.Button.Y, handle_track_model_button)
 
 
 def setup_keyboard_gamepad_speed_control(bulldozer: agxSDK.Assembly):
