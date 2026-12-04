@@ -128,6 +128,14 @@ def attach_tracks(bulldozer: agxSDK.Assembly):
             track_rb.setName("RB_TrackNode")
             track_rb.getMassProperties().setMass(46.0)
 
+        chassis = bulldozer.getRigidBody("RB_MainStructure")
+        track.setTrackImplementation(agxVehicle.ReducedOrderTrackImplementation(chassis), True)
+
+        # According to the documentation, this alone should enable the reduced order model, but it does not work as expected as of AGX Dynamics 2.42.
+        # The above call to setTrackImplementation() is required to enable the reduced order model. After that, the following call is redundant.
+        # setEnableFullDegreeModel() can however be used to toggle between the two models at runtime.
+        # track.setEnableFullDegreeModel(False)
+
         tp: agxVehicle.TrackProperties = track.getProperties()
         tp.setStabilizingHingeFrictionParameter(2)
         tp.setMinStabilizingHingeNormalForce(9e4)
