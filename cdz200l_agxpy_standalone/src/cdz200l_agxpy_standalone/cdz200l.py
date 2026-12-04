@@ -131,8 +131,7 @@ def attach_tracks(bulldozer: agxSDK.Assembly):
         tp: agxVehicle.TrackProperties = track.getProperties()
         tp.setStabilizingHingeFrictionParameter(2)
         tp.setMinStabilizingHingeNormalForce(9e4)
-        tp.setHingeCompliance(1e-9)
-        tp.setHingeDamping(2 / 60)
+        agxVehicle.setTrackStiffnessFromCompliance(tp, 1e-9, track.getRoute().getNodeLength())
         tp.setEnableOnInitializeTransformNodesToWheels(True)
         tp.setTransformNodesToWheelsOverlap(1e-3)
 
