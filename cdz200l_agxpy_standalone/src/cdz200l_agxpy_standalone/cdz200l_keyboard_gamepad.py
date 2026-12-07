@@ -11,6 +11,7 @@ from agxPythonModules.utils.callbacks import (
     GamepadCallback as Gamepad,
 )
 from agxPythonModules.utils.environment import simulation
+from .cdz200l import get_tracks
 
 max_speeds = {
     'Prismatic_Lift': 0.933708999,
@@ -78,8 +79,7 @@ class bulldozerKeyboardControl(agxSDK.GuiEventListener):
         self.prismatic_tilt = bulldozer.getConstraint1DOF("Prismatic_Tilt")
         self.sprocket_joint_l = bulldozer.getConstraint1DOF("Hinge_Sprocket_L")
         self.sprocket_joint_r = bulldozer.getConstraint1DOF("Hinge_Sprocket_R")
-        self.track_l: agxVehicle.Track = agxVehicle.Track.find(simulation(), "Track_L")
-        self.track_r: agxVehicle.Track = agxVehicle.Track.find(simulation(), "Track_R")
+        self.track_l, self.track_r = get_tracks(bulldozer)
 
     def keyboard(self, key, x, y, alt, down):
         handled = False
@@ -151,8 +151,7 @@ def _setup_gamepad(bulldozer: agxSDK.Assembly):
     prismatic_tilt = bulldozer.getConstraint1DOF("Prismatic_Tilt")
     sprocket_joint_l = bulldozer.getConstraint1DOF("Hinge_Sprocket_L")
     sprocket_joint_r = bulldozer.getConstraint1DOF("Hinge_Sprocket_R")
-    track_l: agxVehicle.Track = agxVehicle.Track.find(simulation(), "Track_L")
-    track_r: agxVehicle.Track = agxVehicle.Track.find(simulation(), "Track_R")
+    track_l, track_r = get_tracks(bulldozer)
 
     # Bind events to the pov buttons
     def bind_gamepad_axis(axis: Gamepad.Axis, callback, name=""):

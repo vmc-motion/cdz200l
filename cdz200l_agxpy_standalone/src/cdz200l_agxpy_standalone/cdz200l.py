@@ -199,12 +199,9 @@ def setup_wheel_material(bulldozer: agxSDK.Assembly, mt_wheel):
 
 def setup_track_material(bulldozer: agxSDK.Assembly, mat_track, cmat: agx.ContactMaterial):
     # Set track material
-    track_l: agxSDK.Assembly = bulldozer.getAssembly("Track_L")
-    track_r: agxSDK.Assembly = bulldozer.getAssembly("Track_R")
+    track_l, track_r = get_tracks(bulldozer)
     for track in [track_l, track_r]:
-        for rb in track.getRigidBodies():
-            if "RB_TrackNode" in rb.getName():
-                agxUtil.setBodyMaterial(rb, mat_track)
+        track.setMaterial(mat_track)
 
     # Set friction model
     observer_frame: agx.ObserverFrame = bulldozer.getObserverFrame("TF_Origin_Model")
@@ -214,12 +211,21 @@ def setup_track_material(bulldozer: agxSDK.Assembly, mat_track, cmat: agx.Contac
     gravity = math.fabs(simulation().getUniformGravity().z())
     num_ground_contact_track_nodes = 2 * 18
     normal_force = machine_mass * gravity / num_ground_contact_track_nodes
+    # TODO track friction model
     cmat.setFrictionModel(
         agx.ConstantNormalForceOrientedBoxFrictionModel(normal_force,
                                                         observer_frame.getFrame(),
                                                         agx.Vec3.X_AXIS(),
                                                         agx.FrictionModel.DIRECT,
                                                         False))
+
+def get_tracks(bulldozer: agxSDK.Assembly) -> tuple[agxVehicle.Track, agxVehicle.Track]:
+    """Returns a tuple containing the left and right track of the bulldozer, in that order."""
+    track_l_assembly: agxSDK.Assembly = bulldozer.getAssembly("Track_L")
+    track_r_assembly: agxSDK.Assembly = bulldozer.getAssembly("Track_R")
+    track_l: agxVehicle.Track = agxVehicle.Track.find(simulation(), track_l_assembly.getUuid())
+    track_r: agxVehicle.Track = agxVehicle.Track.find(simulation(), track_r_assembly.getUuid())
+    return track_l, track_r
 
 
 def setup_terrain_shovel(bulldozer: agxSDK.Assembly):

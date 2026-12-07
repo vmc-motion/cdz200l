@@ -12,6 +12,7 @@ import agxOSG
 import agxSDK
 import agxTerrain
 import agxUtil
+from .cdz200l import get_tracks
 import osg
 import agxVehicle
 from agx import AGX_GET_VERSION, agxGetPythonVersion, agxGetVersion, AGX_CONVERT_VERSION, AGX_CALC_VERSION
@@ -40,7 +41,7 @@ def setup_bulldozer_monitor(bulldozer: agxSDK.Assembly):
     prismatic_tilt = bulldozer.getConstraint1DOF("Prismatic_Tilt")
     sprocket_joint_l = bulldozer.getConstraint1DOF("Hinge_Sprocket_L")
     sprocket_joint_r = bulldozer.getConstraint1DOF("Hinge_Sprocket_R")
-    track_l: agxSDK.Assembly = agxVehicle.Track.find(simulation(), "Track_L")
+    track_l, _ = get_tracks(bulldozer)
 
     terrain = simulation().getTerrain(0)
     shovel = None
