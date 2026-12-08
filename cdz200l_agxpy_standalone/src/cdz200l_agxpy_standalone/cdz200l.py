@@ -211,13 +211,9 @@ def setup_track_material(bulldozer: agxSDK.Assembly, mat_track, cmat: agx.Contac
     gravity = math.fabs(simulation().getUniformGravity().z())
     num_ground_contact_track_nodes = 2 * 18
     normal_force = machine_mass * gravity / num_ground_contact_track_nodes
-    # TODO track friction model
-    cmat.setFrictionModel(
-        agx.ConstantNormalForceOrientedBoxFrictionModel(normal_force,
-                                                        observer_frame.getFrame(),
-                                                        agx.Vec3.X_AXIS(),
-                                                        agx.FrictionModel.DIRECT,
-                                                        False))
+    friction_model = agxVehicle.TrackBoxFrictionModel(agx.FrictionModel.DIRECT, normal_force, True)
+    # friction_model = agxVehicle.TrackIterativeProjectedConeFrictionModel(agx.FrictionModel.DIRECT)
+    cmat.setFrictionModel(friction_model)
 
 def get_tracks(bulldozer: agxSDK.Assembly) -> tuple[agxVehicle.Track, agxVehicle.Track]:
     """Returns a tuple containing the left and right track of the bulldozer, in that order."""
