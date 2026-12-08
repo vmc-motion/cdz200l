@@ -128,11 +128,27 @@ def attach_tracks(bulldozer: agxSDK.Assembly):
             track_rb.setName("RB_TrackNode")
             track_rb.getMassProperties().setMass(46.0)
 
+        chassis = bulldozer.getRigidBody("RB_MainStructure")
+        track_implementation = agxVehicle.ReducedOrderTrackImplementation(chassis)
+        track.setTrackImplementation(track_implementation, True)
+
+        # According to the documentation, this alone should enable the reduced order model, but it does not work as expected as of AGX Dynamics 2.42.
+        # The above call to setTrackImplementation() is required to enable the reduced order model. After that, the following call is redundant.
+        # setEnableFullDegreeModel() can however be used to toggle between the two models at runtime.
+        # track.setEnableFullDegreeModel(False)
+
         tp: agxVehicle.TrackProperties = track.getProperties()
+
+        # --- Common properties ---
+        tp.setBendingStiffness(12, agxVehicle.TrackProperties.Axis_LATERAL)
+        tp.setBendingStiffness(1e11, agxVehicle.TrackProperties.Axis_VERTICAL)
+        # tp.setTensileStiffness(5.0e8)
+        tp.setTensileStiffness(1e9)
+        tp.setTensileAttenuation(3.0)
+
+        # --- Full degree model properties ---
         tp.setStabilizingHingeFrictionParameter(2)
         tp.setMinStabilizingHingeNormalForce(9e4)
-        tp.setHingeCompliance(1e-9)
-        tp.setHingeDamping(2 / 60)
         tp.setEnableOnInitializeTransformNodesToWheels(True)
         tp.setTransformNodesToWheelsOverlap(1e-3)
 
@@ -156,7 +172,11 @@ def attach_tracks(bulldozer: agxSDK.Assembly):
         imp.setMaxAngleMergeCondition(1e-4)
         imp.setContactReduction(agxVehicle.TrackInternalMergeProperties.MODERATE)
         imp.setLockToReachMergeConditionCompliance(1e-11)
-        imp.setLockToReachMergeConditionDamping(0.05)
+        imp.setLockToReachMergeConditionAttenuation(3)
+
+        # --- Reduced order model properties ---
+        # reduced_order_properties: agxVehicle.ReducedOrderTrackProperties = track_implementation.asReducedOrder().getProperties()
+        # Default values appear to be appropriate, no need to set anything here
 
     set_track_shoe_visual(track_l)
     set_track_shoe_visual(track_r)
@@ -192,12 +212,9 @@ def setup_wheel_material(bulldozer: agxSDK.Assembly, mt_wheel):
 
 def setup_track_material(bulldozer: agxSDK.Assembly, mat_track, cmat: agx.ContactMaterial):
     # Set track material
-    track_l: agxSDK.Assembly = bulldozer.getAssembly("Track_L")
-    track_r: agxSDK.Assembly = bulldozer.getAssembly("Track_R")
+    track_l, track_r = get_tracks(bulldozer)
     for track in [track_l, track_r]:
-        for rb in track.getRigidBodies():
-            if "RB_TrackNode" in rb.getName():
-                agxUtil.setBodyMaterial(rb, mat_track)
+        track.setMaterial(mat_track)
 
     # Set friction model
     observer_frame: agx.ObserverFrame = bulldozer.getObserverFrame("TF_Origin_Model")
@@ -207,12 +224,17 @@ def setup_track_material(bulldozer: agxSDK.Assembly, mat_track, cmat: agx.Contac
     gravity = math.fabs(simulation().getUniformGravity().z())
     num_ground_contact_track_nodes = 2 * 18
     normal_force = machine_mass * gravity / num_ground_contact_track_nodes
-    cmat.setFrictionModel(
-        agx.ConstantNormalForceOrientedBoxFrictionModel(normal_force,
-                                                        observer_frame.getFrame(),
-                                                        agx.Vec3.X_AXIS(),
-                                                        agx.FrictionModel.DIRECT,
-                                                        False))
+    friction_model = agxVehicle.TrackBoxFrictionModel(agx.FrictionModel.DIRECT, normal_force, True)
+    # friction_model = agxVehicle.TrackIterativeProjectedConeFrictionModel(agx.FrictionModel.DIRECT)
+    cmat.setFrictionModel(friction_model)
+
+def get_tracks(bulldozer: agxSDK.Assembly) -> tuple[agxVehicle.Track, agxVehicle.Track]:
+    """Returns a tuple containing the left and right track of the bulldozer, in that order."""
+    track_l_assembly: agxSDK.Assembly = bulldozer.getAssembly("Track_L")
+    track_r_assembly: agxSDK.Assembly = bulldozer.getAssembly("Track_R")
+    track_l: agxVehicle.Track = agxVehicle.Track.find(simulation(), track_l_assembly.getUuid())
+    track_r: agxVehicle.Track = agxVehicle.Track.find(simulation(), track_r_assembly.getUuid())
+    return track_l, track_r
 
 
 def setup_terrain_shovel(bulldozer: agxSDK.Assembly):
