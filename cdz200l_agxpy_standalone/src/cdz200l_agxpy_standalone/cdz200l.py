@@ -129,7 +129,8 @@ def attach_tracks(bulldozer: agxSDK.Assembly):
             track_rb.getMassProperties().setMass(46.0)
 
         chassis = bulldozer.getRigidBody("RB_MainStructure")
-        track.setTrackImplementation(agxVehicle.ReducedOrderTrackImplementation(chassis), True)
+        track_implementation = agxVehicle.ReducedOrderTrackImplementation(chassis)
+        track.setTrackImplementation(track_implementation, True)
 
         # According to the documentation, this alone should enable the reduced order model, but it does not work as expected as of AGX Dynamics 2.42.
         # The above call to setTrackImplementation() is required to enable the reduced order model. After that, the following call is redundant.
@@ -137,9 +138,17 @@ def attach_tracks(bulldozer: agxSDK.Assembly):
         # track.setEnableFullDegreeModel(False)
 
         tp: agxVehicle.TrackProperties = track.getProperties()
+
+        # --- Common properties ---
+        tp.setBendingStiffness(12, agxVehicle.TrackProperties.Axis_LATERAL)
+        tp.setBendingStiffness(1e11, agxVehicle.TrackProperties.Axis_VERTICAL)
+        # tp.setTensileStiffness(5.0e8)
+        tp.setTensileStiffness(1e9)
+        tp.setTensileAttenuation(3.0)
+
+        # --- Full degree model properties ---
         tp.setStabilizingHingeFrictionParameter(2)
         tp.setMinStabilizingHingeNormalForce(9e4)
-        agxVehicle.setTrackStiffnessFromCompliance(tp, 1e-9, track.getRoute().getNodeLength())
         tp.setEnableOnInitializeTransformNodesToWheels(True)
         tp.setTransformNodesToWheelsOverlap(1e-3)
 
@@ -163,7 +172,11 @@ def attach_tracks(bulldozer: agxSDK.Assembly):
         imp.setMaxAngleMergeCondition(1e-4)
         imp.setContactReduction(agxVehicle.TrackInternalMergeProperties.MODERATE)
         imp.setLockToReachMergeConditionCompliance(1e-11)
-        imp.setLockToReachMergeConditionDamping(0.05)
+        imp.setLockToReachMergeConditionAttenuation(3)
+
+        # --- Reduced order model properties ---
+        # reduced_order_properties: agxVehicle.ReducedOrderTrackProperties = track_implementation.asReducedOrder().getProperties()
+        # Default values appear to be appropriate, no need to set anything here
 
     set_track_shoe_visual(track_l)
     set_track_shoe_visual(track_r)
